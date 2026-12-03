@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teluk Senja — Simulasi Koloni Nelayan</title>
+<style>
+  :root {
+    --dusk: #14333f;
+    --dusk2: #1d4a57;
+    --sand: #f2d8a7;
+    --sand2: #e8b96f;
+    --coral: #e8734a;
+    --leaf: #4f9d5d;
+    --ink: #22303a;
+    --paper: #fff7e8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0e242c;
+    font-family: "Segoe UI", Verdana, Geneva, sans-serif; color: var(--ink); }
+  #app { display: flex; flex-direction: column; height: 100vh; }
+
+  /* ---- top bar: resources, day/season, time controls ---- */
+  #topbar { display: flex; align-items: center; gap: 10px; padding: 6px 12px;
+    background: linear-gradient(90deg, var(--dusk), var(--dusk2));
+    color: var(--paper); flex: 0 0 auto; flex-wrap: wrap; }
+  #topbar .logo { font-weight: 800; font-size: 19px; letter-spacing: .5px; color: var(--sand); white-space: nowrap; }
+  #topbar .logo small { display: block; font-size: 10px; font-weight: 600; color: #bfe3d8; letter-spacing: 1.5px; }
+  .res { display: flex; align-items: center; gap: 5px; background: rgba(255,247,232,.12);
+    border: 1px solid rgba(255,247,232,.25); border-radius: 20px; padding: 4px 10px;
+    font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .res .ico { font-size: 14px; }
+  .res.low { background: rgba(232,115,74,.35); border-color: #ffb199; }
+  #daybox { display: flex; align-items: center; gap: 8px; background: rgba(242,216,167,.16);
+    border: 1px solid rgba(242,216,167,.4); border-radius: 20px; padding: 4px 12px;
+    font-size: 13px; font-weight: 700; white-space: nowrap; }
+  #daybox .sun { font-size: 15px; }
+  .tbtn { cursor: pointer; border: 1px solid rgba(255,247,232,.35); background: rgba(255,247,232,.10);
+    color: var(--paper); border-radius: 8px; font-size: 14px; font-weight: 800; padding: 5px 9px; }
+  .tbtn:hover { background: rgba(255,247,232,.25); }
+  .tbtn.on { background: var(--sand2); color: var(--dusk); border-color: var(--sand2); }
+  #buildBtn { margin-left: auto; }
+  #soundBtn { margin-left: 0; }
+
+  /* ---- main area: canvas + side panel ---- */
+  #stage { flex: 1 1 auto; display: flex; min-height: 0; position: relative; }
+  #wrap { flex: 1 1 auto; position: relative; min-width: 0; }
+  #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    touch-action: none; cursor: crosshair; background: #7ec8d8; }
+  #hint { position: absolute; left: 10px; bottom: 8px; background: rgba(20,51,63,.82); color: var(--paper);
+    font-size: 11.5px; padding: 5px 10px; border-radius: 8px; pointer-events: none; max-width: 60%; }
+  #side { flex: 0 0 248px; background: var(--paper); border-left: 3px solid var(--sand2);
+    display: flex; flex-direction: column; min-height: 0; }
+  #side h2 { margin: 0; padding: 10px 12px 6px; font-size: 14px; color: var(--dusk); }
+  #selbox { padding: 0 12px 8px; font-size: 13px; line-height: 1.5; border-bottom: 1px solid #e5d3ae; }
+  #selbox .big { font-size: 16px; font-weight: 800; color: var(--dusk); }
+  #selbox .bar { height: 8px; background: #e8dcc2; border-radius: 4px; overflow: hidden; margin: 2px 0 6px; }
+  #selbox .bar > div { height: 100%; border-radius: 4px; }
+  #selbox button, #goalbox button { cursor: pointer; border: 1px solid var(--dusk2); background: #fff;
+    color: var(--dusk); border-radius: 7px; padding: 4px 8px; font-size: 12px; font-weight: 700; margin: 2px 2px 0 0; }
+  #selbox button:hover, #goalbox button:hover { background: var(--sand); }
+  #selbox button.on { background: var(--sand2); }
+  #goalbox { padding: 8px 12px; font-size: 12.5px; line-height: 1.5; border-bottom: 1px solid #e5d3ae;
+    background: #fdf1d7; }
+  #goalbox b { color: var(--dusk); }
+  #log { flex: 1 1 auto; overflow-y: auto; padding: 6px 12px 10px; font-size: 12.5px; line-height: 1.55; }
+  #log div { margin-bottom: 4px; }
+  #log .t { color: #8a7a5c; font-size: 11px; margin-right: 4px; }
+  #log .warn { color: #b3401f; font-weight: 700; }
+  #log .good { color: #2e7d46; font-weight: 700; }
+
+  /* ---- build menu overlay ---- */
+  #buildmenu { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+    background: rgba(255,247,232,.97); border: 2px solid var(--sand2); border-radius: 14px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.4); padding: 10px 12px; display: none; z-index: 5; max-width: 96%; }
+  #buildmenu.open { display: block; }
+  #buildmenu h3 { margin: 0 0 8px; font-size: 14px; color: var(--dusk); }
+  #buildmenu h3 span { float: right; cursor: pointer; color: #b3401f; font-size: 16px; }
+  #cards { display: flex; gap: 8px; flex-wrap: wrap; }
+  .card { width: 118px; border: 2px solid #d8c49a; border-radius: 10px; padding: 7px 8px; cursor: pointer;
+    background: #fffdf6; font-size: 12px; line-height: 1.35; }
+  .card:hover { border-color: var(--coral); }
+  .card.sel { border-color: var(--coral); background: #ffe9dc; }
+  .card.cant { opacity: .45; }
+  .card .nm { font-weight: 800; font-size: 13px; color: var(--dusk); }
+  .card .cost { color: #7a5b1e; font-weight: 700; }
+  .card .desc { color: #6b6b52; }
+
+  /* ---- toasts, banners, overlays ---- */
+  #toasts { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 6;
+    display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+  .toast { background: rgba(20,51,63,.92); color: var(--paper); font-size: 13px; font-weight: 700;
+    padding: 7px 14px; border-radius: 20px; box-shadow: 0 4px 14px rgba(0,0,0,.35); white-space: nowrap; }
+  .toast.warn { background: rgba(179,64,31,.94); }
+  .toast.good { background: rgba(46,125,70,.94); }
+  #banner { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(14,36,44,.55); z-index: 8; }
+  #banner.show { display: flex; }
+  #banner .box { background: var(--paper); border: 3px solid var(--sand2); border-radius: 16px;
+    padding: 26px 34px; text-align: center; max-width: 520px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  #banner .box h1 { margin: 0 0 8px; color: var(--dusk); font-size: 26px; }
+  #banner .box p { margin: 6px 0 14px; font-size: 14px; line-height: 1.5; }
+  #banner .box button { cursor: pointer; background: var(--coral); color: #fff; border: none;
+    border-radius: 10px; padding: 10px 22px; font-size: 15px; font-weight: 800; }
+  #banner .box button:hover { background: #d25f36; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="logo">TELUK SENJA<small>KOLONI NELAYAN</small></div>
+    <div class="res" id="resWood" title="Kayu — ditebang dari pohon"><span class="ico">🪵</span><span>0</span></div>
+    <div class="res" id="resFood" title="Makanan — panen ladang &amp; ikan"><span class="ico">🐟</span><span>0</span></div>
+    <div class="res" id="resStone" title="Batu — ditambang dari batu karang"><span class="ico">🪨</span><span>0</span></div>
+    <div class="res" id="resPlanks" title="Papan — diolah di Bengkel dari kayu"><span class="ico">🪜</span><span>0</span></div>
+    <div class="res" id="resCoins" title="Koin — dari Pasar &amp; kapal dagang"><span class="ico">🪙</span><span>0</span></div>
+    <div class="res" id="resPop" title="Penduduk / kapasitas rumah"><span class="ico">🧑‍🤝‍🧑</span><span>0</span></div>
+    <div id="daybox"><span class="sun" id="dayIcon">☀️</span><span id="dayText">Hari 1 · Musim Semi</span></div>
+    <button class="tbtn" id="pauseBtn" title="Jeda (Spasi)">⏸</button>
+    <button class="tbtn on" id="speed1" title="Kecepatan 1x (1)">1×</button>
+    <button class="tbtn" id="speed2" title="Kecepatan 2x (2)">2×</button>
+    <button class="tbtn" id="speed3" title="Kecepatan 3x (3)">3×</button>
+    <button class="tbtn" id="soundBtn" title="Suara (M)">🔊</button>
+    <button class="tbtn" id="buildBtn" title="Menu Bangun (B)">🏗️ Bangun</button>
+  </header>
+  <div id="stage">
+    <div id="wrap">
+      <canvas id="game" aria-label="Teluk Senja: simulasi koloni nelayan. Klik peta untuk memilih, tombol Bangun untuk membangun."></canvas>
+      <div id="hint">Klik bangunan / warga untuk memilih · B: menu bangun · Spasi: jeda · 1/2/3: kecepatan · R: rekrut warga (20 koin)</div>
+      <div id="toasts"></div>
+      <div id="buildmenu">
+        <h3>🏗️ Bangun <span id="closeBuild" title="Tutup">✕</span></h3>
+        <div id="cards"></div>
+      </div>
+      <div id="banner"><div class="box" id="bannerBox"></div></div>
+    </div>
+    <aside id="side">
+      <h2>Desa Teluk Senja</h2>
+      <div id="goalbox"></div>
+      <div id="selbox">Klik bangunan atau warga di peta untuk melihat detailnya.</div>
+      <h2>📜 Kabar Desa</h2>
+      <div id="log"></div>
+    </aside>
+  </div>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
