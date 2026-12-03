@@ -1,3 +1,9 @@
+# colony-sim-game
+
+[![make.fun · best-colony-sim-game-20261203-0200](https://make.fun/badge/best-colony-sim-game-20261203-0200.svg)](https://make.fun/bounty/best-colony-sim-game-20261203-0200?utm_source=github&utm_medium=readme&utm_campaign=best-colony-sim-game-20261203-0200)
+[![rank](https://make.fun/badge/best-colony-sim-game-20261203-0200/logs-id/colony-sim-game/rank.svg)](https://make.fun/bounty/best-colony-sim-game-20261203-0200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-colony-sim-game-20261203-0200)
+[![reward](https://make.fun/badge/best-colony-sim-game-20261203-0200/logs-id/colony-sim-game/reward.svg)](https://make.fun/bounty/best-colony-sim-game-20261203-0200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-colony-sim-game-20261203-0200)
+
 # Teluk Senja — Colony Sim
 
 A coastal fishing-village colony sim. Five founders land on a beach and
